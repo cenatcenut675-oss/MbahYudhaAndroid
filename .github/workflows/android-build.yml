@@ -1,5 +1,4 @@
 
-
 name: Build APK Android
 
 on:
@@ -8,10 +7,12 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Ambil kode proyek
         uses: actions/checkout@v4
@@ -22,14 +23,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Ekstrak ZIP proyek Android
+        run: |
+          unzip -q MBAH_YUDHA_CLOUD_BUILD_GITHUB.zip -d android-project
+          PROJECT_DIR=$(find android-project -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
       - name: Siapkan Gradle
         uses: gradle/actions/setup-gradle@v4
 
       - name: Build APK
-        run:  gradle assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
           name: MBAH-YUDHA-APK
-          path: app/build/outputs/apk/debug/*.apk
+          path: android-project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
